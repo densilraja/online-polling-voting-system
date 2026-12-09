@@ -43,8 +43,6 @@ const Login = () => {
 
             const response = await loginUser(formData);
 
-            console.log("Login Response:", response);
-
             login(response);
 
             localStorage.setItem("token", response.token);
@@ -63,7 +61,7 @@ const Login = () => {
             console.error(error);
 
             alert(
-                error?.response?.data ||
+                error?.response?.data?.message ||
                 "Invalid Email or Password"
             );
 

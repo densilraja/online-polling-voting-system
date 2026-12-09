@@ -4,6 +4,7 @@ import java.security.Key;
 import java.util.Date;
 import java.util.function.Function;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
@@ -16,9 +17,31 @@ import io.jsonwebtoken.security.Keys;
 @Service
 public class JwtService {
 
-    // Secret key used to digitally sign and validate JWT tokens
-    private static final String SECRET_KEY =
-            "VGhpc0lzQVNlY3JldEtleUZvckpXVFRva2VuR2VuZXJhdGlvbg==";
+    // Base64-encoded secret used to sign and validate JWT tokens.
+    // Supplied through the JWT_SECRET environment variable,
+    // never hard-coded in source control.
+    private final Key signKey;
+
+    // How long a token stays valid, in milliseconds
+    private final long expirationMs;
+
+    public JwtService(
+            @Value("${app.jwt.secret}") String secretKey,
+            @Value("${app.jwt.expiration-ms}") long expirationMs
+    ) {
+        if (secretKey == null || secretKey.isBlank()) {
+            throw new IllegalStateException(
+                    "JWT_SECRET is not set. Provide a Base64-encoded "
+                            + "secret of at least 32 bytes."
+            );
+        }
+
+        // Keys.hmacShaKeyFor rejects keys shorter than 256 bits
+        this.signKey = Keys.hmacShaKeyFor(
+                Decoders.BASE64.decode(secretKey)
+        );
+        this.expirationMs = expirationMs;
+    }
 
 
     // Generate JWT Token
@@ -32,11 +55,11 @@ public class JwtService {
                 // Store when the token was created
                 .setIssuedAt(new Date())
 
-                // Token will expire after 7 days
+                // Token expires after the configured duration
                 .setExpiration(
                         new Date(
                                 System.currentTimeMillis()
-                                        + 1000L * 60 * 60 * 24 * 7
+                                        + expirationMs
                         )
                 )
 
@@ -126,12 +149,8 @@ public class JwtService {
     }
 
 
-    // Convert the Base64 secret into a cryptographic signing key
     private Key getSignKey() {
 
-        byte[] keyBytes =
-                Decoders.BASE64.decode(SECRET_KEY);
-
-        return Keys.hmacShaKeyFor(keyBytes);
+        return signKey;
     }
 }

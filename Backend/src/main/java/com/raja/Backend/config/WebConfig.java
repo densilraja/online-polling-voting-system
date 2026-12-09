@@ -1,28 +1,35 @@
 package com.raja.Backend.config;
 
-import org.springframework.context.annotation.Configuration;
+import java.nio.file.Paths;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
-    // Configure how Spring Boot should serve uploaded files
+    // Folder where uploaded files are stored (UPLOAD_DIR)
+    @Value("${app.upload.dir}")
+    private String uploadDir;
+
+    // Serve uploaded files: /uploads/abc.jpg -> <uploadDir>/abc.jpg
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
 
-        // Physical folder where uploaded files are stored
-        // user.home makes the path independent of the project location
-        String uploadLocation =
-                "file:" + System.getProperty("user.home")
-                + "/votex-uploads/";
+        String uploadLocation = Paths.get(uploadDir)
+                .toAbsolutePath()
+                .normalize()
+                .toUri()
+                .toString();
 
-        // Map the URL /uploads/** to the physical upload folder
-        // Example:
-        // /uploads/candidate.jpg
-        //        ↓
-        // <user-home>/votex-uploads/candidate.jpg
+        // Resource locations must end with "/" (toUri only adds it
+        // when the folder already exists)
+        if (!uploadLocation.endsWith("/")) {
+            uploadLocation += "/";
+        }
+
         registry.addResourceHandler("/uploads/**")
                 .addResourceLocations(uploadLocation);
     }

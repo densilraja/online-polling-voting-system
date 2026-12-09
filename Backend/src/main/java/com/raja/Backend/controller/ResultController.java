@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import com.raja.Backend.dto.VoteResponse;
 import com.raja.Backend.dto.VoteResultDTO;
 import com.raja.Backend.service.VoteService;
 
@@ -45,5 +46,15 @@ public class ResultController {
 
         return voteService
                 .getTotalVoters();
+    }
+
+    // Admin only: anonymised list of votes for a position
+    // (no voter details are included)
+    @GetMapping("/votes/position/{positionId}")
+    public List<VoteResponse> getVotesByPosition(
+            @PathVariable Long positionId
+    ) {
+        return voteService
+                .getVotesByPosition(positionId);
     }
 }

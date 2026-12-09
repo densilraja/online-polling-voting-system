@@ -50,6 +50,10 @@ public class CustomUserDetailsService
                         "ROLE_" + user.getRole().name()
                 )
 
+                // Blocked users are treated as disabled:
+                // login fails and existing tokens stop working
+                .disabled(user.isBlocked())
+
                 .build();
     }
 }

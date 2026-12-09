@@ -43,8 +43,6 @@ const AdminLogin = () => {
             const response =
                 await loginUser(formData);
 
-            console.log(response);
-
             login(response);
 
             localStorage.setItem(

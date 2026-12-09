@@ -1,6 +1,9 @@
 package com.raja.Backend.config;
 
 import java.util.Arrays;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Value;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -36,6 +39,10 @@ public class SecurityConfig {
     // Loads user information from the database during authentication
     private final CustomUserDetailsService customUserDetailsService;
 
+    // Frontend origins allowed to call the API (CORS_ALLOWED_ORIGINS)
+    @Value("${app.cors.allowed-origins}")
+    private List<String> allowedOrigins;
+
 
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthFilter,
@@ -53,9 +60,7 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
 
         // Allow requests from the React frontend
-        configuration.setAllowedOrigins(
-                Arrays.asList("http://localhost:5173")
-        );
+        configuration.setAllowedOrigins(allowedOrigins);
 
         // Allow these HTTP methods
         configuration.setAllowedMethods(Arrays.asList(

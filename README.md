@@ -7,85 +7,119 @@ with secure authentication and real-time results.
 
 | Layer     | Technology              |
 |-----------|-------------------------|
-| Frontend  | React.js, HTML, CSS     |
-| Backend   | Java, Spring Boot, REST APIs |
+| Frontend  | React 19, Vite, Tailwind CSS, Recharts |
+| Backend   | Java 21, Spring Boot 3, REST APIs |
 | Database  | MySQL                   |
 | Auth      | JWT / Spring Security   |
 | Tools     | Postman, IntelliJ, VS Code |
 
 ## ✨ Features
 
-- 🔐 User registration and login with authentication
-- 📋 Create polls with multiple options
-- ✅ Vote on active polls (one vote per user)
-- 📊 Real-time vote count and result visualization
-- 🛡️ Input validation and access control
-- 🗄️ Relational database schema for data consistency
+- 🔐 User registration and login with JWT authentication
+- 🗂️ Admin management of positions (elections), candidates and users
+- ✅ One vote per user per position, enforced in the database
+- ⏱️ Voting closes automatically at a position's end time
+- 🚫 Blocked users cannot log in or vote
+- 📊 Results, winner and turnout visible to admins
+- 🛡️ Input validation and role-based access control
 
 ## 📁 Project Structure
 ```
-
 online-polling-voting-system/
-├── backend/                        # Spring Boot application
-│   ├── src/
-│   │   └── main/java/
-│   │       ├── controller/         # REST Controllers
-│   │       ├── service/            # Business Logic
-│   │       ├── repository/         # DB Repositories
-│   │       └── model/              # Entity Classes
+├── Backend/                        # Spring Boot application
+│   ├── src/main/java/com/raja/Backend/
+│   │   ├── config/                 # Security, CORS, admin bootstrap
+│   │   ├── controller/             # REST controllers
+│   │   ├── dto/                    # Request/response objects
+│   │   ├── entity/                 # JPA entities
+│   │   ├── exception/              # Custom exceptions + global handler
+│   │   ├── repository/             # Spring Data repositories
+│   │   ├── security/               # JWT service and filter
+│   │   └── service/                # Business logic
+│   ├── .env.example
 │   └── pom.xml
-├── frontend/                       # React application
+├── Frontend/                       # React (Vite) application
 │   ├── src/
 │   │   ├── components/             # Reusable UI components
-│   │   └── pages/                  # Route-level pages
+│   │   ├── pages/                  # Route-level pages
+│   │   └── services/               # API calls
+│   ├── .env.example
 │   └── package.json
-├── assets/                         # Screenshots
 └── README.md
-
 ```
 
 ## ⚙️ Getting Started
 
 ### Prerequisites
 - Java 21
-- Node.js 18+
+- Node.js 20+
 - MySQL 8+
-- Maven
+- Maven (or use the bundled `./mvnw`)
+
+### Database Setup
+```sql
+CREATE DATABASE polling_db;
+```
+Tables are created automatically by Hibernate on first start.
 
 ### Backend Setup
 
+All secrets come from environment variables, never from committed files.
+Copy the example file and fill in your own values:
+
+```bash
+cd Backend
+cp .env.example .env
 ```
 
-cd backend
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `DB_URL` | yes | JDBC URL, e.g. `jdbc:mysql://localhost:3306/polling_db` |
+| `DB_USERNAME` / `DB_PASSWORD` | yes | Database credentials |
+| `JWT_SECRET` | yes | Base64 secret of at least 32 bytes (`openssl rand -base64 32`) |
+| `ADMIN_EMAIL` | no | Initial admin email (default `admin@votex.com`) |
+| `ADMIN_PASSWORD` | first run | Initial admin password; the admin is only created when this is set |
+| `CORS_ALLOWED_ORIGINS` | no | Comma-separated frontend URLs (default `http://localhost:5173`) |
+| `UPLOAD_DIR` | no | Folder for candidate images (default `~/votex-uploads`) |
+| `JWT_EXPIRATION_MS` | no | Token lifetime (default 7 days) |
+
+```bash
+./mvnw spring-boot:run
 ```
-# Configure your DB credentials in application.properties
+
+Run the tests (uses an in-memory H2 database, no MySQL needed):
+```bash
+./mvnw test
 ```
-mvn spring-boot:run
-```
+
+Swagger UI is available at `http://localhost:8080/swagger-ui.html`.
+
 ### Frontend Setup
-```
-cd frontend
+```bash
+cd Frontend
+cp .env.example .env    # set VITE_API_URL if the backend is not on localhost:8080
 npm install
-npm start
-```
-
-### Database Setup
-```
-sql
-CREATE DATABASE polling_db;
--- Then run the schema file in /backend/src/main/resources/schema.sql
+npm run dev
 ```
 
 ## 🔗 API Endpoints
 
-| Method | Endpoint              | Description          |
-|--------|-----------------------|----------------------|
-| POST   | /api/auth/register    | Register a new user  |
-| POST   | /api/auth/login       | Login and get token  |
-| GET    | /api/polls            | Get all polls        |
-| POST   | /api/polls            | Create a new poll    |
-| POST   | /api/polls/{id}/vote  | Cast a vote          |
-| GET    | /api/polls/{id}/results | Get poll results   |
+| Method | Endpoint | Access | Description |
+|--------|----------|--------|-------------|
+| POST | `/auth/register` | public | Register a new user |
+| POST | `/auth/login` | public | Login and get a JWT |
+| GET | `/user/positions` | user | List positions |
+| GET | `/user/candidates` | user | List candidates |
+| POST | `/user/votes/{candidateId}` | user | Cast a vote as the logged-in user |
+| GET | `/user/votes/my-positions` | user | Position IDs the logged-in user has voted for |
+| GET/POST/PUT/DELETE | `/admin/positions` | admin | Manage positions |
+| GET/POST/DELETE | `/admin/candidates` | admin | Manage candidates |
+| GET/POST/PUT/DELETE | `/admin/users` | admin | Manage users (incl. `/block/{id}`, `/unblock/{id}`) |
+| POST | `/admin/upload/image` | admin | Upload a candidate image (JPG/PNG/GIF/WEBP, max 5MB) |
+| GET | `/results/position/{id}` | admin | Vote counts per candidate |
+| GET | `/results/winner/{id}` | admin | Leading candidate |
+| GET | `/results/votes/position/{id}` | admin | Anonymised vote list |
+| GET | `/results/total-votes`, `/results/total-voters` | admin | Turnout figures |
 
 ## 📸 Screenshots
 

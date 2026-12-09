@@ -12,7 +12,9 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import io.jsonwebtoken.ExpiredJwtException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+
+import io.jsonwebtoken.JwtException;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -72,7 +74,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                 .loadUserByUsername(userEmail);
 
                 // Validate the JWT before trusting the user
-                if (jwtService.isTokenValid(jwt, userDetails)) {
+                // and reject tokens of blocked (disabled) users
+                if (userDetails.isEnabled()
+                        && jwtService.isTokenValid(jwt, userDetails)) {
 
                     // Create an Authentication object containing
                     // the user and their authorities/roles
@@ -96,9 +100,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
 
-        } catch (ExpiredJwtException e) {
+        } catch (JwtException
+                 | IllegalArgumentException
+                 | UsernameNotFoundException e) {
 
-            // If the JWT is expired, don't authenticate the request.
+            // If the JWT is expired, malformed, wrongly signed or belongs
+            // to a user that no longer exists, don't authenticate the request.
             // Continue the filter chain so Spring Security can
             // handle protected endpoints normally.
             filterChain.doFilter(request, response);

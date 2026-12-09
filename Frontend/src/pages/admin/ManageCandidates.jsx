@@ -9,7 +9,7 @@ const uploadImage = async (file) => {
   const res = await API.post("/admin/upload/image", formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });
-  return res.data; // e.g. "http://localhost:8080/uploads/abc123.jpg"
+  return res.data; // e.g. "<backend-url>/uploads/abc123.jpg"
 };
 
 // ── Reusable image picker field ───────────────────────────────────────────────
@@ -33,8 +33,11 @@ const ImagePicker = ({ currentUrl, onUrlChange }) => {
       setUploading(true);
       const uploadedUrl = await uploadImage(file);
       onUrlChange(uploadedUrl);
-    } catch {
-      alert("Image upload failed. Please try again.");
+    } catch (err) {
+      alert(
+        err?.response?.data?.message ||
+          "Image upload failed. Please try again."
+      );
       setPreview(currentUrl || "");
     } finally {
       setUploading(false);
