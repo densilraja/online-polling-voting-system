@@ -5,7 +5,15 @@ import java.time.LocalDateTime;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "votes")
+// The database itself guarantees one vote per user per position,
+// so two simultaneous requests can never both be saved.
+@Table(
+        name = "votes",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_vote_user_position",
+                columnNames = {"user_id", "position_id"}
+        )
+)
 public class Vote {
 
     @Id

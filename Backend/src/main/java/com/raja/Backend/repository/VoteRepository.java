@@ -28,6 +28,16 @@ public interface VoteRepository extends JpaRepository<Vote, Long> {
     List<Vote> findByPositionId(Long positionId);
 
 
+    // IDs of the positions a user has already voted for.
+    @Query("SELECT v.position.id FROM Vote v WHERE v.user.id = :userId")
+    List<Long> findVotedPositionIdsByUserId(Long userId);
+
+
+    // Number of distinct users who have voted at least once.
+    @Query("SELECT COUNT(DISTINCT v.user.id) FROM Vote v")
+    Long countDistinctVoters();
+
+
     // Deletes all votes associated with a particular candidate.
     // Useful when deleting a candidate who already has vote records.
     void deleteByCandidateId(Long candidateId);

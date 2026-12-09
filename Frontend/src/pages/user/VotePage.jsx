@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import API from "../../api/axios";
 
 const VotePage = () => {
-  const userId = localStorage.getItem("userId");
-
   // All active positions with their candidates
   const [positions, setPositions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -30,10 +28,12 @@ const VotePage = () => {
     try {
       setLoading(true);
 
-      // Fetch active positions and all candidates in parallel
-      const [posRes, candRes] = await Promise.all([
+      // Fetch positions, candidates and the positions this user
+      // has already voted for (from the server, not localStorage)
+      const [posRes, candRes, votedRes] = await Promise.all([
         API.get("/user/positions"),
         API.get("/user/candidates"),
+        API.get("/user/votes/my-positions"),
       ]);
 
       const now = new Date();
@@ -59,10 +59,7 @@ const VotePage = () => {
 
       setPositions(enriched);
 
-      // Check which positions this user already voted in
-      // by attempting a vote — instead, we track locally via localStorage
-      const saved = JSON.parse(localStorage.getItem(`voted_${userId}`) || "[]");
-      setVotedPositions(new Set(saved));
+      setVotedPositions(new Set(votedRes.data));
     } catch (err) {
       showToast("Failed to load voting data. Please refresh.", "error");
     } finally {
@@ -71,33 +68,24 @@ const VotePage = () => {
   };
 
   const castVote = async (candidateId, positionId) => {
-    if (!userId) {
-      showToast("User session expired. Please log in again.", "error");
-      return;
-    }
-
     try {
       setVotingId(candidateId);
-      await API.post(`/user/votes/${userId}/${candidateId}`);
+      // The server identifies the voter from the login token
+      await API.post(`/user/votes/${candidateId}`);
 
-      // Mark this position as voted locally
-      const updated = new Set(votedPositions);
-      updated.add(positionId);
-      setVotedPositions(updated);
-      localStorage.setItem(`voted_${userId}`, JSON.stringify([...updated]));
+      // Mark this position as voted
+      setVotedPositions((prev) => new Set(prev).add(positionId));
 
       showToast("✅ Your vote has been cast successfully!");
     } catch (err) {
-      const msg = err?.response?.data || "";
+      const msg = err?.response?.data?.message || "";
       if (msg.includes("already voted")) {
         showToast("You have already voted for this position.", "error");
-        // Sync local state
-        const updated = new Set(votedPositions);
-        updated.add(positionId);
-        setVotedPositions(updated);
-        localStorage.setItem(`voted_${userId}`, JSON.stringify([...updated]));
+        setVotedPositions((prev) => new Set(prev).add(positionId));
       } else if (msg.includes("not active")) {
         showToast("This election is no longer active.", "error");
+      } else if (msg.includes("blocked")) {
+        showToast("Your account has been blocked.", "error");
       } else {
         showToast("Failed to cast vote. Please try again.", "error");
       }
